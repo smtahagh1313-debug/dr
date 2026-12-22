@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>پنل مشاوره آقای قدمی</title>
+  <style>
+    :root{--bg:#0b1220;--card:#131d31;--line:#263552;--ink:#e2e8f0;--muted:#94a3b8;--blue:#2563eb;--green:#059669;--red:#dc2626}
+    *{box-sizing:border-box}
+    body{margin:0;padding:20px;font-family:tahoma,sans-serif;background:var(--bg);color:var(--ink)}
+    .wrap{max-width:1140px;margin:0 auto;display:grid;gap:16px}
+    .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px}
+    h1,h2{margin:0 0 12px}.muted{color:var(--muted);font-size:13px}
+    .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+    input,select,textarea,button{border-radius:10px;border:1px solid var(--line);font-family:inherit;font-size:13px}
+    input,select,textarea{background:#0b1220;color:var(--ink);padding:10px}textarea{width:100%}
+    button{background:var(--blue);color:#fff;border:0;padding:9px 13px;font-weight:bold;cursor:pointer}button.green{background:var(--green)}button.red{background:var(--red)}
+    .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:12px}@media(max-width:720px){.stats{grid-template-columns:repeat(2,1fr)}}
+    .stat{background:#0b1220;border:1px solid var(--line);border-radius:12px;padding:12px}.stat b{display:block;font-size:20px;margin-top:4px}
+    table{width:100%;border-collapse:collapse;font-size:13px}th,td{border-bottom:1px solid var(--line);padding:10px;text-align:right;vertical-align:top}
+    .thumb{max-width:120px;max-height:90px;border-radius:8px;border:1px solid var(--line);display:block}ul{margin:0;padding-right:18px;line-height:2;font-size:13px}
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <div class="card">
+    <h1>پنل شخصی مشاوره آقای قدمی</h1>
+    <p class="muted">برای مشاهده دانش‌آموزان، رسیدها و گزارش‌ها رمز مدیریت را وارد کنید.</p>
+    <div class="row">
+      <input type="password" id="adminKey" autocomplete="current-password" placeholder="رمز مدیریت" style="max-width:260px">
+      <select id="gradeFilter" onchange="renderRows()" style="max-width:200px">
+        <option value="all">همه پایه‌ها</option><option value="grade_10">دهم تجربی</option><option value="grade_11">یازدهم تجربی</option><option value="grade_12">دوازدهم تجربی</option>
+      </select>
+      <button onclick="loadDashboard()">ورود و بروزرسانی</button>
+      <button class="green" onclick="toggleWatch(this)">پایش زنده: خاموش</button>
+    </div>
+    <div class="stats" id="statsBar" style="display:none">
+      <div class="stat"><span class="muted">کل دانش‌آموزان</span><b id="sTotal">0</b></div>
+      <div class="stat"><span class="muted">در انتظار تایید</span><b id="sPending">0</b></div>
+      <div class="stat"><span class="muted">تاییدشده و فعال</span><b id="sApproved">0</b></div>
+      <div class="stat"><span class="muted">منقضی</span><b id="sExpired">0</b></div>
+    </div>
+  </div>
+  <div class="card" id="reqCard" style="display:none">
+    <h2>دانش‌آموزان و رسیدهای پرداخت</h2>
+    <div style="overflow:auto"><table><thead><tr><th>کد</th><th>دانش‌آموز و پایه</th><th>پلن / شهریه</th><th>وضعیت / انقضا</th><th>رسید</th><th>برنامه/نتیجه و اقدام</th></tr></thead><tbody id="rows"></tbody></table></div>
+  </div>
+  <div class="card" id="logCard" style="display:none"><h2>گزارش فعالیت‌ها</h2><ul id="logs"></ul></div>
+</div>
+<script>
+const API="https://deom14hl-next-js-ghadami.apps-6.websson.cloud/api/doctor";
+let watchTimer=null,prevCount=-1,cachedReqs=[],cachedLogs=[];
+function authHeaders(extra={}){return Object.assign({"x-admin-key":adminKey.value.trim()},extra)}
+async function loadDashboard(silent=false){
+  if(!adminKey.value.trim())return alert("رمز ورود را وارد کنید.");
+  try{
+    const res=await fetch(API,{headers:authHeaders()}),data=await res.json();
+    if(!data.ok)throw new Error(data.error||"رمز اشتباه است.");
+    statsBar.style.display="grid";reqCard.style.display="block";logCard.style.display="block";
+    cachedReqs=data.requests||[];cachedLogs=data.logs||[];const logs=cachedLogs;
+    if(prevCount!==-1&&logs.length>prevCount&&"Notification" in window&&Notification.permission==="granted")new Notification("فعالیت جدید مشاوره",{body:logs[0]?.action||"گزارش جدید ثبت شد."});
+    prevCount=logs.length;
+    sTotal.textContent=cachedReqs.length;sPending.textContent=cachedReqs.filter(r=>r.status==="pending_payment"||r.status==="receipt_uploaded").length;sApproved.textContent=cachedReqs.filter(r=>r.status==="approved"&&!r.is_expired).length;sExpired.textContent=cachedReqs.filter(r=>r.is_expired).length;
+    renderRows();
+  }catch(error){if(!silent)alert(error.message)}
+}
+function renderRows(){
+  const gf=gradeFilter.value,list=cachedReqs.filter(r=>gf==="all"||String(r.plan_key||"").includes(gf));
+  rows.innerHTML=list.map(r=>`<tr><td><b>${r.tracking_code}</b></td><td>${r.first_name} ${r.last_name}<br><span class="muted">${r.father_name} | ${r.phone}</span></td><td>${r.plan_key}<br>${Number(r.plan_price||0).toLocaleString("fa-IR")} تومان</td><td>${r.status}<br><span class="muted">${r.is_expired?"منقضی":"فعال"}</span></td><td>${r.receipt_data?`<a href="${r.receipt_data}" target="_blank"><img class="thumb" src="${r.receipt_data}" alt="رسید"></a>`:'<span class="muted">ارسال نشده</span>'}</td><td style="min-width:260px"><textarea id="res_${r.tracking_code}" rows="3" placeholder="برنامه مطالعاتی یا نتیجه...">${r.result_text||""}</textarea><div class="row" style="margin-top:6px"><button onclick="updateReq('${r.tracking_code}','approved')">تایید و انتشار</button><button class="red" onclick="updateReq('${r.tracking_code}','rejected')">رد رسید</button><button class="green" onclick="renewMonth('${r.tracking_code}')">تمدید ۳۰ روزه</button></div></td></tr>`).join("");
+  document.getElementById("logs").innerHTML=cachedLogs.map(l=>
+    `<li>[${new Date(l.created_at).toLocaleString("fa-IR")}] <b>${l.actor}</b> — ${l.action} ${l.tracking_code?`<code>${l.tracking_code}</code>`:""}</li>`
+  ).join("");
+}
+async function updateReq(code,status){
+  const text=document.getElementById("res_"+code).value;
+  try{const res=await fetch(API,{method:"PATCH",headers:authHeaders({"Content-Type":"application/json"}),body:JSON.stringify({tracking_code:code,status,result_text:text})}),data=await res.json();if(!data.ok)throw new Error(data.error||"خطا در بروزرسانی");await loadDashboard()}catch(error){alert(error.message)}
+}
+async function renewMonth(code){
+  try{const res=await fetch(API,{method:"PATCH",headers:authHeaders({"Content-Type":"application/json"}),body:JSON.stringify({tracking_code:code,renew_month:true})}),data=await res.json();if(!data.ok)throw new Error(data.error||"خطا در تمدید");await loadDashboard()}catch(error){alert(error.message)}
+}
+function toggleWatch(btn){
+  if("Notification" in window&&Notification.permission==="default")Notification.requestPermission().catch(()=>{});
+  if(watchTimer){clearInterval(watchTimer);watchTimer=null;btn.textContent="پایش زنده: خاموش"}
+  else{loadDashboard(true);watchTimer=setInterval(()=>loadDashboard(true),15000);btn.textContent="پایش زنده: روشن"}
+}
+</script>
+</body>
+</html>

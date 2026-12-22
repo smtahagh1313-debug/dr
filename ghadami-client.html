@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>سامانه مشاوره تجربی آقای قدمی</title>
+  <style>
+    :root{--bg:#f2f6f5;--card:#fff;--ink:#0f2942;--muted:#486581;--brand:#0f766e;--brand2:#115e59;--red:#991b1b;--redbg:#fef2f2;--ok:#166534;--okbg:#f0fdf4;--line:#d9e2ec}
+    *{box-sizing:border-box}
+    body{margin:0;padding:20px;font-family:tahoma,sans-serif;background:var(--bg);color:var(--ink)}
+    .wrap{max-width:660px;margin:0 auto;display:grid;gap:16px}
+    .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px;box-shadow:0 10px 26px rgba(15,41,66,.06)}
+    h1,h2{margin:0 0 10px}
+    .sub{color:var(--muted);font-size:13px;margin-bottom:16px;line-height:1.8}
+    label{display:block;font-size:13px;margin:8px 0 4px;font-weight:bold}
+    input,select,button{width:100%;padding:11px 12px;border-radius:10px;border:1px solid var(--line);font-family:inherit;font-size:14px}
+    button{background:var(--brand);color:#fff;border:0;font-weight:bold;cursor:pointer;margin-top:8px}
+    button:hover{background:var(--brand2)}
+    button.secondary{background:#334e68}
+    .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    @media(max-width:560px){.grid2{grid-template-columns:1fr}}
+    .toast{padding:12px 14px;border-radius:12px;font-size:13px;line-height:1.8;display:none;border:1px solid transparent}
+    .toast.ok{display:block;background:var(--okbg);color:var(--ok);border-color:#bbf7d0}
+    .toast.lock{display:block;background:var(--redbg);color:var(--red);border-color:#fecaca}
+    .status-box{background:#f8fafc;border:1px solid var(--line);border-radius:12px;padding:14px;margin-top:12px;font-size:13px;line-height:1.9}
+    .result-box{background:#eff6ff;border:1px solid #bfdbfe;color:#1e3a8a;border-radius:12px;padding:14px;margin-top:12px;white-space:pre-wrap;line-height:1.9}
+    .pill{display:inline-block;padding:4px 10px;border-radius:999px;font-size:12px;background:#e6fffa;color:#0f766e;font-weight:bold}
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <div id="toast" class="toast"></div>
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+      <h1>مشاوره کنکور و قبولی تجربی — آقای قدمی</h1>
+      <span class="pill">پایه‌های ۱۰، ۱۱ و ۱۲</span>
+    </div>
+    <p class="sub">فرم ثبت‌نام ویژه دانش‌آموزان رشته تجربی. پس از دریافت کد پیگیری، وضعیت اشتراک ۳۰ روزه، رسید شهریه و برنامه یا نتیجه مشاوره را بررسی کنید.</p>
+    <div class="grid2">
+      <div><label for="first_name">نام دانش‌آموز</label><input id="first_name" autocomplete="given-name"></div>
+      <div><label for="last_name">نام خانوادگی</label><input id="last_name" autocomplete="family-name"></div>
+    </div>
+    <div class="grid2">
+      <div><label for="phone">شماره همراه</label><input id="phone" inputmode="tel" autocomplete="tel"></div>
+      <div><label for="father_name">نام پدر</label><input id="father_name"></div>
+    </div>
+    <div class="grid2">
+      <div>
+        <label for="grade">پایه تحصیلی</label>
+        <select id="grade">
+          <option value="grade_10">دهم تجربی</option>
+          <option value="grade_11">یازدهم تجربی</option>
+          <option value="grade_12">دوازدهم تجربی (کنکور)</option>
+        </select>
+      </div>
+      <div>
+        <label for="plan">پلن تماس ماهانه</label>
+        <select id="plan">
+          <option value="daily" data-price="0">تماس روزانه — مبلغ تعیین نشده</option>
+          <option value="weekly_2" data-price="0">۲ بار در هفته — مبلغ تعیین نشده</option>
+          <option value="weekly_3" data-price="0">۳ بار در هفته — مبلغ تعیین نشده</option>
+        </select>
+      </div>
+    </div>
+    <button onclick="createRequest()">ثبت‌نام مشاوره و دریافت کد پیگیری</button>
+  </div>
+  <div class="card">
+    <h2>پیگیری، تمدید ماهانه و مشاهده نتیجه</h2>
+    <label for="tracking">کد پیگیری</label>
+    <input id="tracking" placeholder="مثال: DR-F89B61">
+    <div class="grid2">
+      <button class="secondary" onclick="checkTracking()">بررسی وضعیت و نتیجه</button>
+      <button id="pollBtn" onclick="toggleAutoPoll()">اعلان خودکار: خاموش</button>
+    </div>
+    <div id="statusBox" class="status-box" style="display:none"></div>
+    <div id="paySection" style="display:none;margin-top:14px">
+      <label for="receiptFile">تصویر رسید پرداخت شهریه مشاوره</label>
+      <input type="file" id="receiptFile" accept="image/*">
+      <img id="previewImg" alt="پیش‌نمایش رسید" style="display:none;max-width:100%;max-height:220px;border-radius:10px;margin-top:8px;border:1px solid var(--line)">
+      <button onclick="uploadReceipt()">ارسال تصویر رسید برای آقای قدمی</button>
+    </div>
+    <div id="resultBox" class="result-box" style="display:none"></div>
+  </div>
+</div>
+<script>
+const API = "https://deom14hl-next-js-ghadami.apps-6.websson.cloud/api/doctor";
+let pollTimer = null;
+let lastNotifiedKey = "";
+const GRADE_LABELS = {grade_10:"دهم تجربی",grade_11:"یازدهم تجربی",grade_12:"دوازدهم تجربی"};
+const PLAN_LABELS = {daily:"تماس روزانه",weekly_2:"۲ بار در هفته تماس",weekly_3:"۳ بار در هفته تماس"};
+
+function showToast(msg, kind="ok") {
+  const el=document.getElementById("toast");
+  el.className="toast "+kind;
+  el.textContent=msg;
+  if("Notification" in window && Notification.permission==="granted") new Notification("مشاوره آقای قدمی",{body:msg});
+}
+if("Notification" in window && Notification.permission==="default") Notification.requestPermission().catch(()=>{});
+receiptFile.addEventListener("change",()=>{
+  const file=receiptFile.files[0],img=previewImg;
+  if(!file){img.style.display="none";return;}
+  const reader=new FileReader();
+  reader.onload=()=>{img.src=reader.result;img.style.display="block"};
+  reader.readAsDataURL(file);
+});
+async function createRequest(){
+  const gradeLabel=GRADE_LABELS[grade.value]||grade.value;
+  const option=plan.options[plan.selectedIndex];
+  const payload={
+    first_name:first_name.value.trim(),last_name:last_name.value.trim(),
+    phone:phone.value.trim(),father_name:`${father_name.value.trim()} | ${gradeLabel}`,
+    plan_key:`${option.value} (${gradeLabel})`,plan_price:Number(option.dataset.price||0)
+  };
+  if(!payload.first_name||!payload.last_name||!payload.phone) return showToast("نام، نام خانوادگی و شماره همراه را وارد کنید.","lock");
+  try{
+    const res=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+    const data=await res.json();
+    if(!data.ok) throw new Error(data.error||"خطا در ثبت‌نام");
+    tracking.value=data.request.tracking_code;
+    showToast(`ثبت‌نام ${gradeLabel} انجام شد. کد پیگیری: ${data.request.tracking_code}`,"ok");
+    await checkTracking();
+  }catch(error){showToast(error.message||"ارتباط با سرور ممکن نیست.","lock")}
+}
+async function checkTracking(){
+  const code=tracking.value.trim().toUpperCase();
+  if(!code)return showToast("کد پیگیری را وارد کنید.","lock");
+  try{
+    const res=await fetch(API+"?tracking="+encodeURIComponent(code));
+    const data=await res.json();
+    if(!data.ok)throw new Error(data.error||"کد پیگیری یافت نشد.");
+    const r=data.request,priceText=Number(r.plan_price||0).toLocaleString("fa-IR")+" تومان";
+    statusBox.style.display="block";
+    statusBox.innerHTML=`<div><b>دانش‌آموز:</b> ${r.first_name} ${r.last_name} (${r.father_name})</div><div><b>پلن:</b> ${r.plan_key} — <b>شهریه:</b> ${priceText}</div><div><b>وضعیت:</b> ${r.status} | <b>پایان دوره ۳۰ روزه:</b> ${new Date(r.expires_at).toLocaleString("fa-IR")}</div>`;
+    if(r.is_expired){
+      paySection.style.display="block";resultBox.style.display="none";
+      const msg=`دوره مشاوره یک‌ماهه تمام شده است. برای ادامه پیگیری، مبلغ ${priceText} را پرداخت و رسید را ارسال کنید.`;
+      if(lastNotifiedKey!==code+":expired"){lastNotifiedKey=code+":expired";showToast(msg,"lock")}
+    }else if(r.status==="approved"&&r.result_text){
+      paySection.style.display="none";resultBox.style.display="block";
+      resultBox.textContent="برنامه و نتیجه تاییدشده توسط آقای قدمی:\n"+r.result_text;
+      if(lastNotifiedKey!==code+":approved"){lastNotifiedKey=code+":approved";showToast("برنامه و نتیجه مشاوره شما تایید شد.","ok")}
+    }else{
+      paySection.style.display="block";resultBox.style.display="none";
+      const msg=r.status==="rejected"?"رسید یا درخواست رد شد. لطفاً رسید جدید بفرستید.":"در انتظار تایید آقای قدمی.";
+      if(lastNotifiedKey!==code+":"+r.status){lastNotifiedKey=code+":"+r.status;showToast(msg,r.status==="rejected"?"lock":"ok")}
+    }
+  }catch(error){showToast(error.message||"ارتباط با سرور ممکن نیست.","lock")}
+}
+async function uploadReceipt(){
+  const code=tracking.value.trim().toUpperCase(),file=receiptFile.files[0];
+  if(!code)return showToast("ابتدا کد پیگیری را وارد کنید.","lock");
+  if(!file)return showToast("ابتدا تصویر رسید را انتخاب کنید.","lock");
+  const reader=new FileReader();
+  reader.onload=async()=>{
+    try{
+      const res=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({tracking_code:code,action:"upload_receipt",receipt_data:reader.result})});
+      const data=await res.json();
+      if(!data.ok)throw new Error(data.error||"خطا در ارسال رسید");
+      lastNotifiedKey="";
+      showToast("تصویر رسید برای آقای قدمی ارسال شد.","ok");
+      await checkTracking();
+    }catch(error){showToast(error.message||"ارسال رسید ممکن نیست.","lock")}
+  };
+  reader.readAsDataURL(file);
+}
+function toggleAutoPoll(){
+  if(pollTimer){clearInterval(pollTimer);pollTimer=null;pollBtn.textContent="اعلان خودکار: خاموش"}
+  else{checkTracking();pollTimer=setInterval(checkTracking,15000);pollBtn.textContent="اعلان خودکار: روشن"}
+}
+</script>
+</body>
+</html>
